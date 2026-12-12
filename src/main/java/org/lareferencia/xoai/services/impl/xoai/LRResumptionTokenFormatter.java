@@ -26,39 +26,29 @@ import com.lyncode.xoai.dataprovider.exceptions.BadResumptionToken;
 import com.lyncode.xoai.dataprovider.services.api.ResumptionTokenFormatter;
 
 import org.lareferencia.xoai.util.DateUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import java.time.DateTimeException;
 import java.util.Date;
 
-
 public class LRResumptionTokenFormatter implements ResumptionTokenFormatter {
-    private static final Logger log = LoggerFactory.getLogger(LRResumptionTokenFormatter.class);
-
-    public LRResumptionTokenFormatter() {
-    }
-
     @Override
-    public ResumptionToken parse(String resumptionToken) throws BadResumptionToken {
-        if (resumptionToken == null) return new ResumptionToken();
-        String[] res = resumptionToken.split("/", -1);
-        if (res.length != 5) throw new BadResumptionToken();
-        else {
-            try {
-                int offset = Integer.parseInt(res[4]);
-                if (offset < 0) throw new BadResumptionToken();
-                String prefix = (res[0].equals("")) ? null : res[0];
-                String set = (res[3].equals("")) ? null : res[3];
-                Date from = (res[1].equals("")) ? null : DateUtils.parse(res[1]);
-                Date until = res[2].equals("") ? null : DateUtils.parse(res[2]);
-                return new ResumptionToken(offset, prefix, set, from, until);
-            } catch (Exception e) {
-                log.debug("Rejected malformed OAI resumption token", e);
-                throw new BadResumptionToken();
-            }
+    public ResumptionToken parse(String token) throws BadResumptionToken {
+        if (token == null) return new ResumptionToken();
+        String[] parts = token.split("/", -1);
+        if (parts.length != 5 || !parts[4].matches("[0-9]+")) throw new BadResumptionToken();
+
+        try {
+            int offset = Integer.parseInt(parts[4]);
+            String prefix = parts[0].isEmpty() ? null : parts[0];
+            String set = parts[3].isEmpty() ? null : parts[3];
+            Date from = parts[1].isEmpty() ? null : DateUtils.parse(parts[1]);
+            Date until = parts[2].isEmpty() ? null : DateUtils.parse(parts[2]);
+            if (from != null && until != null && from.after(until)) throw new BadResumptionToken();
+            return new ResumptionToken(offset, prefix, set, from, until);
+        } catch (NumberFormatException | DateTimeException invalidToken) {
+            throw new BadResumptionToken();
         }
     }
-
 
     @Override
     public String format(ResumptionToken resumptionToken) {

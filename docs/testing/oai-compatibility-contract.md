@@ -29,21 +29,28 @@ other normalization is introduced by this migration. Given the handle
 
 - `from` is inclusive from the first millisecond represented by the request.
 - `until` is inclusive through the last millisecond represented by the request.
-- Date-only and date-time granularities are not mixed in one request.
+- A day spans 00:00:00.000 through 23:59:59.999 UTC. An explicit midnight
+  ends at 00:00:00.999 UTC. Both bounds are inclusive.
+- Both bounds must use the same precision. Impossible dates, reversed ranges,
+  offsets and fractional seconds in request arguments return `badArgument`.
 - A dependency or runtime upgrade does not alter stored datestamps.
 
 ## Resumption tokens
 
-- A token preserves metadata prefix, `from`, `until`, set and offset.
+- A token preserves metadata prefix, `from`, `until`, set and offset. The
+  existing five-part format accepts UTC seconds and milliseconds internally.
+  A malformed date or an unavailable continuation returns `badResumptionToken`.
 - Negative, non-numeric, malformed and out-of-range offsets are rejected.
-- Following every token returns each matching record once, without gaps or
-  duplicates.
+- On an unchanged index, following every token returns each matching record
+  once. Offset pagination does not freeze the index across requests.
 - A token is not silently accepted with extra request arguments.
 
 ## Records and errors
 
 - Private records are never returned by the default context.
-- Deleted records follow the configured deleted-record policy.
+- `Identify` advertises transient deletions. `ListIdentifiers`, `ListRecords`
+  and `GetRecord` expose deleted headers with the original identifier, sets
+  and deletion datestamp, without requiring or returning metadata.
 - Missing optional Solr fields do not crash an otherwise valid harvest.
 - Unknown identifiers and invalid arguments produce the corresponding OAI error.
 - Solr connectivity or query failures are reported as service failures and are

@@ -28,9 +28,15 @@ import com.lyncode.xoai.dataprovider.exceptions.InvalidContextException;
 import com.lyncode.xoai.dataprovider.exceptions.OAIException;
 import com.lyncode.xoai.dataprovider.exceptions.WritingXmlException;
 import com.lyncode.xoai.dataprovider.services.api.RepositoryConfiguration;
+import com.lyncode.xoai.dataprovider.xml.XmlOutputContext;
+import com.lyncode.xoai.dataprovider.xml.oaipmh.OAIPMH;
+import com.lyncode.xoai.dataprovider.xml.oaipmh.OAIPMHerrorType;
+import com.lyncode.xoai.dataprovider.xml.oaipmh.OAIPMHerrorcodeType;
+import com.lyncode.xoai.dataprovider.xml.oaipmh.OAIPMHtype;
+import com.lyncode.xoai.dataprovider.xml.oaipmh.RequestType;
 
 import org.apache.log4j.Logger;
-import org.apache.solr.client.solrj.SolrServerException;
+import org.lareferencia.xoai.util.DateUtils;
 import org.lareferencia.xoai.services.api.config.XOAIManagerResolver;
 import org.lareferencia.xoai.services.api.config.XOAIManagerResolverException;
 import org.lareferencia.xoai.services.api.context.ContextService;
@@ -40,7 +46,6 @@ import org.lareferencia.xoai.services.api.xoai.IdentifyResolver;
 import org.lareferencia.xoai.services.api.xoai.ItemRepositoryResolver;
 import org.lareferencia.xoai.services.api.xoai.SetRepositoryResolver;
 import org.lareferencia.xoai.services.impl.xoai.LRResumptionTokenFormatter;
-import org.lareferencia.xoai.solr.exceptions.LRSolrException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -54,6 +59,8 @@ import javax.xml.stream.XMLStreamException;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.time.DateTimeException;
+import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
@@ -111,14 +118,18 @@ public class LROAIDataProvider
                     resumptionTokenFormat);
 
             OutputStream out = response.getOutputStream();
-            OAIRequestParameters parameters = new OAIRequestParameters(buildParametersMap(request));
+            Map<String, List<String>> parameters = buildParametersMap(request);
 
             response.setContentType("application/xml");
             response.setCharacterEncoding("UTF-8");
 
-            dataProvider.handle(parameters, out);
-
-
+            OAIPMH envelope = handleRequest(dataProvider, parameters, manager, identify.getBaseUrl());
+            XmlOutputContext xml = XmlOutputContext.emptyContext(out);
+            xml.getWriter().writeStartDocument();
+            envelope.write(xml);
+            xml.getWriter().writeEndDocument();
+            xml.getWriter().flush();
+            xml.getWriter().close();
             out.flush();
             out.close();
 
@@ -160,6 +171,72 @@ public class LROAIDataProvider
         }
 
         return null; // response without content
+    }
+
+    private static OAIPMH handleRequest(OAIDataProvider provider, Map<String, List<String>> parameters,
+            XOAIManager manager, String baseUrl) throws OAIException {
+        if (!normalizeDates(parameters)) {
+            return protocolError(manager, baseUrl, OAIPMHerrorcodeType.BAD_ARGUMENT,
+                    "Expected an ordered UTC date range with matching day or second precision.");
+        }
+        List<String> tokens = parameters.get("resumptionToken");
+        if (tokens == null) return provider.handle(new OAIRequestParameters(parameters));
+        if (tokens.size() != 1 || parameters.size() > 2) {
+            return protocolError(manager, baseUrl, OAIPMHerrorcodeType.BAD_ARGUMENT,
+                    "A resumptionToken must be the only argument besides the verb.");
+        }
+        // ListSets is the only verb whose tokens have no metadata prefix.
+        String token = tokens.get(0);
+        boolean listSets = List.of("ListSets").equals(parameters.get("verb"));
+        if (token.isEmpty() || (listSets ? !token.startsWith("////") : token.startsWith("/"))) {
+            return protocolError(manager, baseUrl, OAIPMHerrorcodeType.BAD_RESUMPTION_TOKEN,
+                    "The token does not match the requested list.");
+        }
+        OAIPMH envelope = provider.handle(new OAIRequestParameters(parameters));
+        OAIPMHtype info = envelope.getInfo();
+        // XOAI reports an empty continuation as an empty initial search or an empty ListSets.
+        if (info.getError().stream().anyMatch(e -> e.getCode() == OAIPMHerrorcodeType.NO_RECORDS_MATCH)
+                || (info.getListSets() != null && info.getListSets().getSet().isEmpty())) {
+            return protocolError(manager, baseUrl, OAIPMHerrorcodeType.BAD_RESUMPTION_TOKEN,
+                    "The requested page is no longer available.");
+        }
+        return envelope;
+    }
+
+    // XOAI parses dates leniently. Check the original precision before expanding day bounds.
+    private static boolean normalizeDates(Map<String, List<String>> parameters) {
+        List<String> from = parameters.get("from");
+        List<String> until = parameters.get("until");
+        if (from == null && until == null) return true;
+        if ((from != null && from.size() != 1) || (until != null && until.size() != 1)) return false;
+        if (from != null && until != null && from.get(0).length() != until.get(0).length()) return false;
+        try {
+            String lower = from == null ? null : DateUtils.requestBound(from.get(0), false);
+            String upper = until == null ? null : DateUtils.requestBound(until.get(0), true);
+            if (lower != null && upper != null && lower.compareTo(upper) > 0) return false;
+            if (lower != null) parameters.put("from", List.of(lower));
+            if (upper != null) parameters.put("until", List.of(upper));
+            return true;
+        } catch (DateTimeException invalidDate) {
+            return false;
+        }
+    }
+
+    // Use the same XML writer as XOAI and never echo invalid arguments.
+    private static OAIPMH protocolError(XOAIManager manager, String baseUrl, OAIPMHerrorcodeType code,
+            String message) {
+        RequestType request = new RequestType();
+        request.setValue(baseUrl);
+        OAIPMHerrorType error = new OAIPMHerrorType();
+        error.setCode(code);
+        error.setValue(message);
+        OAIPMHtype response = new OAIPMHtype();
+        response.setRequest(request);
+        response.setResponseDate(new Date());
+        response.getError().add(error);
+        OAIPMH envelope = new OAIPMH(manager);
+        envelope.setInfo(response);
+        return envelope;
     }
 
     private void closeContext(Context context) {

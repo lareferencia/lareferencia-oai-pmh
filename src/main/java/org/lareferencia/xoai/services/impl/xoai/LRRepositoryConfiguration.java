@@ -107,7 +107,8 @@ public class LRRepositoryConfiguration implements RepositoryConfiguration
     @Override
     public DeleteMethod getDeleteMethod()
     {
-        return DeleteMethod.PERSISTENT;
+        // Full network rebuilds and explicit unindexing discard deletion headers.
+        return DeleteMethod.TRANSIENT;
     }
 
     @Override

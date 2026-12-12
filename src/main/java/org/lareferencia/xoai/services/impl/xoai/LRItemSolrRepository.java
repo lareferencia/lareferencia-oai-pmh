@@ -147,7 +147,7 @@ public class LRItemSolrRepository extends LRItemRepository
         SolrDocumentList solrDocuments = LRSolrSearch.query(server, params);
         for (SolrDocument doc : solrDocuments)
             list.add(new RepositorySolrItem(doc));
-        return new QueryResult(list, (solrDocuments.getNumFound() > offset + length), (int) solrDocuments.getNumFound());
+        return new QueryResult(list, (solrDocuments.getNumFound() > (long) offset + length), (int) solrDocuments.getNumFound());
     }
 
     private class QueryResult {

@@ -21,6 +21,32 @@ parent POM before building the repository separately.
 The public OAI identifier remains the repository handle. The modernization does
 not add an `oai:` prefix or otherwise rewrite existing identifiers.
 
+## Incremental harvesting
+
+Use UTC dates (`2026-08-02`) or UTC seconds (`2026-08-02T10:15:30Z`) with
+the same precision for both bounds. An inclusive `until=2026-08-02` includes
+the whole day. An explicit `until=2026-08-02T00:00:00Z` includes only the
+first second of that day and earlier records. Invalid ranges return `badArgument`.
+
+For the next page, send only the same verb and the URL-encoded
+`resumptionToken` returned by the provider. Restart the original request on
+`badResumptionToken`. Tokens preserve the selected range and set, but the
+underlying Solr results can change while harvesting.
+
+### Transient deletions
+
+`Identify` reports `deletedRecord=transient`. The standard platform indexer
+publishes a deleted header for a previously public record withdrawn during
+incremental indexing. The header includes its former identifier and sets,
+the UTC deletion date and no metadata. Rebuilding or removing a network
+clears its deleted headers. Records removed before the upgrade are not
+recreated. No Solr or configuration changes are needed.
+
+Active records retain their source dates. A reactivated record or a local
+metadata change with an old source date can fall outside a client's incremental
+window. Periodically reconcile the local inventory against a complete listing
+of active identifiers.
+
 ## Build and test
 
 From the platform workspace, build and verify the provider with:

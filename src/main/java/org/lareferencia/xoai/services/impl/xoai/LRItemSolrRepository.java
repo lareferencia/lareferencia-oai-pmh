@@ -107,7 +107,7 @@ public class LRItemSolrRepository extends LRItemRepository
     {
         try
         {
-            QueryResult queryResult = retrieveItems(filters, offset, length);
+            QueryResult queryResult = retrieveItems(filters, offset, length, true);
             List<ItemIdentifier> identifierList = new ArrayList<>(queryResult.getResults());
             return new ListItemIdentifiersResult(queryResult.hasMore(), identifierList, queryResult.getTotal());
         }
@@ -124,7 +124,7 @@ public class LRItemSolrRepository extends LRItemRepository
     {
         try
         {
-            QueryResult queryResult = retrieveItems(filters, offset, length);
+            QueryResult queryResult = retrieveItems(filters, offset, length, false);
             return new ListItemsResults(queryResult.hasMore(), queryResult.getResults(), queryResult.getTotal());
         }
         catch (LRSolrException ex)
@@ -134,15 +134,20 @@ public class LRItemSolrRepository extends LRItemRepository
         }
     }
 
-    private QueryResult retrieveItems (List<ScopedFilter> filters, int offset, int length) throws LRSolrException {
+    private QueryResult retrieveItems(List<ScopedFilter> filters, int offset, int length, boolean headersOnly) throws LRSolrException {
         List<Item> list = new ArrayList<Item>();
         SolrQuery params = new SolrQuery(solrQueryResolver.buildQuery(filters))
                 .setRows(length)
                 .setStart(offset);
+        if (headersOnly) {
+            // ListIdentifiers needs the OAI header and set memberships, even for deleted items.
+            params.setFields("item.handle", "item.lastmodified", "item.communities", "item.collections",
+                    "item.deleted", "item.public");
+        }
         SolrDocumentList solrDocuments = LRSolrSearch.query(server, params);
         for (SolrDocument doc : solrDocuments)
             list.add(new RepositorySolrItem(doc));
-        return new QueryResult(list, (solrDocuments.getNumFound() > offset + length), (int) solrDocuments.getNumFound());
+        return new QueryResult(list, (solrDocuments.getNumFound() > (long) offset + length), (int) solrDocuments.getNumFound());
     }
 
     private class QueryResult {

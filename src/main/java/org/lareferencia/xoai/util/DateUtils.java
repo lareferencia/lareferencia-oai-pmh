@@ -21,111 +21,49 @@
  *******************************************************************************/
 package org.lareferencia.xoai.util;
 
-import org.apache.log4j.LogManager;
-import org.apache.log4j.Logger;
-
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 import java.util.Date;
 import java.util.Locale;
-import java.util.TimeZone;
 
-/**
- * 
- * @author Lyncode Development Team <dspace@lyncode.com>
- */
-public class DateUtils
-{
+/** Request bounds use day or second precision. Existing XOAI tokens also carry milliseconds. */
+public final class DateUtils {
+    private static final DateTimeFormatter SECOND = utcFormat("uuuu-MM-dd'T'HH:mm:ss'Z'");
+    private static final DateTimeFormatter MILLIS = utcFormat("uuuu-MM-dd'T'HH:mm:ss.SSS'Z'");
 
-    private static Logger log = LogManager.getLogger(DateUtils.class);
+    private DateUtils() { }
 
-    public static String format(Date date)
-    {
-        return format(date, true);
-    }
-    public static String format(Date date, boolean init)
-    {
-    	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.'000Z'");
-    	if (!init) sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.'999Z'");
-        // We indicate that the returned date is in Zulu time (UTC) so we have
-        // to set the time zone of sdf correct.
-        sdf.setTimeZone(TimeZone.getTimeZone("ZULU"));
-        String ret = sdf.format(date);
-        return ret;
+    private static DateTimeFormatter utcFormat(String pattern) {
+        return DateTimeFormatter.ofPattern(pattern, Locale.ROOT)
+                .withResolverStyle(ResolverStyle.STRICT).withZone(ZoneOffset.UTC);
     }
 
-    public static Date parse(String date)
-    {
-        // 2008-01-01T00:00:00Z
-        SimpleDateFormat format = new SimpleDateFormat(
-                "yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault());
-        format.setTimeZone(TimeZone.getTimeZone("ZULU"));
-        Date ret;
-        try
-        {
-            ret = format.parse(date);
-            return ret;
+    /** Expand a day before XOAI loses the distinction between a day and explicit midnight. */
+    public static String requestBound(String value, boolean upper) {
+        if ((value.length() != 10 && value.length() != 20) || value.startsWith("0000")) {
+            throw new DateTimeException("Expected a UTC day or second");
         }
-        catch (ParseException e)
-        {
-            format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
-                    Locale.getDefault());
-            format.setTimeZone(TimeZone.getTimeZone("ZULU"));
-            try
-            {
-                return format.parse(date);
-            }
-            catch (ParseException e1)
-            {
-                format = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-                format.setTimeZone(TimeZone.getTimeZone("ZULU"));
-                try
-                {
-                    return format.parse(date);
-                }
-                catch (ParseException e2)
-                {
-                    format = new SimpleDateFormat("yyyy-MM",
-                            Locale.getDefault());
-                    format.setTimeZone(TimeZone.getTimeZone("ZULU"));
-                    try
-                    {
-                        return format.parse(date);
-                    }
-                    catch (ParseException e3)
-                    {
-                        format = new SimpleDateFormat("yyyy",
-                                Locale.getDefault());
-                        format.setTimeZone(TimeZone.getTimeZone("ZULU"));
-                        try
-                        {
-                            return format.parse(date);
-                        }
-                        catch (ParseException e4)
-                        {
-                            log.error(e4.getMessage(), e);
-                        }
-                    }
-                }
-            }
+        if (value.length() == 10) {
+            LocalDate.parse(value);
+            return value + (upper ? "T23:59:59Z" : "T00:00:00Z");
         }
-        return new Date();
+        LocalDateTime.parse(value, SECOND);
+        return value;
     }
 
-    public static Date parseFromSolrDate(String date)
-    {
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault());
-        format.setTimeZone(TimeZone.getTimeZone("ZULU"));
-        Date ret;
-        try
-        {
-            ret = format.parse(date);
-            return ret;
+    public static String format(Date date) {
+        return MILLIS.format(date.toInstant());
+    }
+
+    public static Date parse(String value) {
+        if ((value.length() != 20 && value.length() != 24) || value.startsWith("0000")) {
+            throw new DateTimeException("Expected a UTC token timestamp");
         }
-        catch (ParseException e)
-        {
-            log.error(e.getMessage(), e);
-        }
-        return new Date();
+        DateTimeFormatter format = value.length() == 20 ? SECOND : MILLIS;
+        return Date.from(LocalDateTime.parse(value, format).toInstant(ZoneOffset.UTC));
     }
 }

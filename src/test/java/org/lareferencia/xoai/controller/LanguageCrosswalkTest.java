@@ -37,10 +37,95 @@ class LanguageCrosswalkTest {
             </element></metadata>""";
 
     private Document export(String format) throws Exception {
+        return export(format, XOAI);
+    }
+
+    private Document export(String format, String xml) throws Exception {
         var file = new File("config/crosswalks/oai/metadataFormats", format + ".xsl");
         var result = new DOMResult();
-        new TransformerFactoryImpl().newTransformer(new StreamSource(file)).transform(new StreamSource(new StringReader(XOAI)), result);
+        new TransformerFactoryImpl().newTransformer(new StreamSource(file)).transform(new StreamSource(new StringReader(xml)), result);
         return (Document) result.getNode();
+    }
+
+    private static final String MIXED = """
+            <metadata xmlns="http://www.lyncode.com/xoai"><element name="dc">
+              <element name="title">
+                <field name="value">First</field>
+                <element name="none">
+                  <element name="es"><field name="value">Spanish</field></element>
+                  <field name="value">Second</field>
+                </element>
+                <field name="value">Third</field>
+                <field name="value">Second</field>
+                <field name="value">Spanish</field>
+                <field name="other">Hidden</field>
+              </element>
+              <element name="subject"><field name="value">Maps</field></element>
+              <element name="description">
+                <field name="value">Public</field>
+                <element name="provenance"><field name="value">Internal</field></element>
+              </element>
+            </element></metadata>""";
+
+    @ParameterizedTest
+    @ValueSource(strings = {"rdf", "etdms", "didl", "mods", "mets", "qdc", "marc", "ore", "uketd_dc"})
+    void directValuesFollowTheSameSelectionAsUnqualifiedValues(String format) throws Exception {
+        var text = export(format, MIXED).getDocumentElement().getTextContent();
+        assertTrue(text.contains("First"));
+        assertFalse(text.contains("Hidden"));
+        assertFalse(text.contains("Internal"));
+        if (!format.equals("ore")) assertTrue(text.contains("Maps"));
+        if (format.equals("mets")) {
+            assertFalse(text.contains("Spanish"));
+        } else {
+            assertTrue(text.indexOf("First") < text.indexOf("Spanish"));
+            assertTrue(text.indexOf("Spanish") < text.indexOf("Third"));
+        }
+    }
+
+    @Test
+    void rdfKeepsDirectAndNestedPeerReviewValuesInOrder() throws Exception {
+        var doc = export("rdf", """
+                <metadata xmlns="http://www.lyncode.com/xoai"><element name="dc">
+                  <element name="peerreviewed">
+                    <field name="value">yes</field>
+                    <element name="none"><field name="value">no</field></element>
+                  </element>
+                </element></metadata>""");
+        var fields = doc.getElementsByTagNameNS("*", "peerreviewed");
+        assertEquals(2, fields.getLength());
+        assertEquals("yes", fields.item(0).getTextContent());
+        assertEquals("no", fields.item(1).getTextContent());
+    }
+
+    @Test
+    void oaiDcDeduplicatesDirectAndPlainValuesWithoutLosingTranslations() throws Exception {
+        var doc = export("oai_dc", MIXED);
+        var titles = doc.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "title");
+        assertEquals(5, titles.getLength());
+        assertEquals("First", titles.item(0).getTextContent());
+        assertFalse(((Element) titles.item(0)).hasAttribute("xml:lang"));
+        assertEquals("Spanish", titles.item(1).getTextContent());
+        assertEquals("es", ((Element) titles.item(1)).getAttribute("xml:lang"));
+        assertEquals("Second", titles.item(2).getTextContent());
+        assertEquals("Third", titles.item(3).getTextContent());
+        assertEquals("Spanish", titles.item(4).getTextContent());
+        assertFalse(((Element) titles.item(4)).hasAttribute("xml:lang"));
+        assertFalse(doc.getDocumentElement().getTextContent().contains("Internal"));
+    }
+
+    @Test
+    void dimWrapsDirectValuesWithoutGuessingLanguageOrQualifier() throws Exception {
+        var doc = export("dim", MIXED);
+        var fields = doc.getElementsByTagNameNS("http://www.dspace.org/xmlns/dspace/dim", "field");
+        var first = (Element) fields.item(0);
+        assertEquals("dc", first.getAttribute("mdschema"));
+        assertEquals("title", first.getAttribute("element"));
+        assertFalse(first.hasAttribute("lang"));
+        assertFalse(first.hasAttribute("qualifier"));
+        assertEquals("First", first.getTextContent());
+        assertEquals("es", ((Element) fields.item(1)).getAttribute("lang"));
+        assertEquals("Third", fields.item(3).getTextContent());
     }
 
     @ParameterizedTest

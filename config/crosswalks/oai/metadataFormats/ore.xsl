@@ -51,7 +51,8 @@
 					<xsl:value-of select="doc:metadata/doc:element[@name='repository']/doc:field[@name='name']/text()"></xsl:value-of>
 				</atom:generator>
 			</atom:source>
-			<xsl:for-each select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+			<xsl:for-each select="$dcTerms[@name='title']/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<atom:title><xsl:value-of select="." /></atom:title>
 			</xsl:for-each>

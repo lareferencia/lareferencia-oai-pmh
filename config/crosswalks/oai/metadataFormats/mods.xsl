@@ -62,23 +62,27 @@
 				<mods:languageTerm><xsl:value-of select="." /></mods:languageTerm>
 			</mods:language>
 			</xsl:for-each>
-			<xsl:for-each select="$dcTerms[@name='rights']/doc:element/doc:field[@name='value']
+			<xsl:for-each select="$dcTerms[@name='rights']/doc:field[@name='value']
+                    | $dcTerms[@name='rights']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='rights']/doc:element/doc:element/doc:field[@name='value']">
 			<mods:accessCondition type="useAndReproduction"><xsl:value-of select="." /></mods:accessCondition>
 			</xsl:for-each>
-			<xsl:for-each select="$dcTerms[@name='subject']/doc:element/doc:field[@name='value']
+			<xsl:for-each select="$dcTerms[@name='subject']/doc:field[@name='value']
+                    | $dcTerms[@name='subject']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='subject']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<mods:subject>
 				<mods:topic><xsl:value-of select="." /></mods:topic>
 			</mods:subject>
 			</xsl:for-each>
-			<xsl:for-each select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+			<xsl:for-each select="$dcTerms[@name='title']/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<mods:titleInfo>
 				<mods:title><xsl:value-of select="." /></mods:title>
 			</mods:titleInfo>
 			</xsl:for-each>
-			<xsl:for-each select="$dcTerms[@name='type']/doc:element/doc:field[@name='value']
+			<xsl:for-each select="$dcTerms[@name='type']/doc:field[@name='value']
+                    | $dcTerms[@name='type']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='type']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<mods:genre><xsl:value-of select="." /></mods:genre>
 			</xsl:for-each>

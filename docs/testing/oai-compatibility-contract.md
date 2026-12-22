@@ -15,6 +15,19 @@ the checklist for regression fixtures and integration tests.
 - `GetRecord` looks up the exact current identifier after safely escaping it for
   Solr.
 
+## Direct DC values
+
+For each supported unqualified term, the bibliographic crosswalks treat a
+direct `value` field under the term as an untagged value under `none`.
+Preserve document order across depths within each term. Existing selection
+rules still apply, including the first eligible main title in METS.
+DIM emits a structured field without a language or qualifier. The `xoai`
+identity crosswalk preserves the original paths.
+
+The provider reads the stored XML from `item.compile`. To refresh Solr
+filters, reindex affected sources and check that direct `dc.type` values
+reach `metadata.dc.type` for the thesis and LA Referencia contexts.
+
 ## OAI-DC deduplication
 
 For each record in `GetRecord` or `ListRecords`, `oai_dc.xsl` keeps the

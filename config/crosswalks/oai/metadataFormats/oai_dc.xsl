@@ -32,7 +32,7 @@
                                 'referee4ID', 'referee4Lattes', 'referee5ID', 'referee5Lattes')"/>
 
                         <xsl:variable name="values" as="element()*" version="2.0">
-                                <!-- Select both depths together so a plain value cannot jump ahead of a translation. -->
+                                <!-- Visit direct values and eligible branches together to preserve document order. -->
                                 <xsl:for-each select="('title', 'creator', 'contributor', 'subject', 'description',
                                                        'date', 'type', 'identifier', 'language', 'relation', 'rights',
                                                        'format', 'coverage', 'publisher', 'source')">
@@ -40,11 +40,11 @@
                                         <xsl:variable name="branches" select="$dc/doc:element[@name=$term]/doc:element
                                                 [not($term='description' and @name='provenance')]
                                                 [not($term='contributor' and @name=$excludedContributors)]"/>
-                                        <xsl:for-each select="$branches">
+                                        <xsl:for-each select="$dc/doc:element[@name=$term]/doc:field[@name='value'] | $branches">
                                                 <xsl:variable name="output" select="
                                                     if ($term='contributor' and @name='author') then 'creator'
                                                     else $term"/>
-                                                <xsl:for-each select="doc:field[@name='value'] | doc:element/doc:field[@name='value']">
+                                                <xsl:for-each select="self::doc:field | doc:field[@name='value'] | doc:element/doc:field[@name='value']">
                                                         <xsl:element name="dc:{$output}">
                                                                 <xsl:call-template name="literal"/>
                                                         </xsl:element>

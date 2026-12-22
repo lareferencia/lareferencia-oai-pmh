@@ -96,19 +96,23 @@
 							<mods:language>
 								<mods:languageTerm authority="rfc3066"><xsl:value-of select="doc:metadata/doc:element[@name='dc']/doc:element[@name='language']/doc:element/doc:element/doc:field[@name='value']"></xsl:value-of></mods:languageTerm>
 							</mods:language>
-							<mods:accessCondition type="useAndReproduction"><xsl:value-of select="$dcTerms[@name='rights']/doc:element/doc:field[@name='value']
+							<mods:accessCondition type="useAndReproduction"><xsl:value-of select="$dcTerms[@name='rights']/doc:field[@name='value']
+                    | $dcTerms[@name='rights']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='rights']/doc:element[@name='none']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:accessCondition>
-							<xsl:for-each select="$dcTerms[@name='subject']/doc:element/doc:field[@name='value']
+							<xsl:for-each select="$dcTerms[@name='subject']/doc:field[@name='value']
+                    | $dcTerms[@name='subject']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='subject']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 							<mods:subject>
 								<mods:topic><xsl:value-of select="text()" /></mods:topic>
 							</mods:subject>
 							</xsl:for-each>
 							<mods:titleInfo>
-								<mods:title><xsl:value-of select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+								<mods:title><xsl:value-of select="$dcTerms[@name='title']/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:title>
 							</mods:titleInfo>
-							<mods:genre><xsl:value-of select="$dcTerms[@name='type']/doc:element/doc:field[@name='value']
+							<mods:genre><xsl:value-of select="$dcTerms[@name='type']/doc:field[@name='value']
+                    | $dcTerms[@name='type']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='type']/doc:element[@name='none']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:genre>
 						</mods:mods>
 					</xmlData>

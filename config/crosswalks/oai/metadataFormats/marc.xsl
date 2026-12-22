@@ -50,13 +50,15 @@
 				<subfield code="a"><xsl:value-of select="." /></subfield>
 			</datafield>
 			</xsl:for-each>
-			<xsl:for-each select="$dcTerms[@name='subject']/doc:element/doc:field[@name='value']
+			<xsl:for-each select="$dcTerms[@name='subject']/doc:field[@name='value']
+                    | $dcTerms[@name='subject']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='subject']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<datafield tag="653" ind2=" " ind1=" " >
 				<subfield code="a"><xsl:value-of select="." /></subfield>
 			</datafield>
 			</xsl:for-each>
-			<xsl:for-each select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+			<xsl:for-each select="$dcTerms[@name='title']/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element/doc:field[@name='value']
                     | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<datafield ind2="0" ind1="0" tag="245">
 				<subfield code="a"><xsl:value-of select="." /></subfield>

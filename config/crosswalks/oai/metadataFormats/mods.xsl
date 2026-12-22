@@ -17,6 +17,8 @@
 	<xsl:output omit-xml-declaration="yes" method="xml" indent="yes" />
 	
 	<xsl:template match="/">
+        <!-- Simple DC keeps unqualified translations under none/language. -->
+        <xsl:variable name="dcTerms" select="doc:metadata/doc:element[@name='dc']/doc:element"/>
 		<mods:mods xmlns:mods="http://www.loc.gov/mods/v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.loc.gov/mods/v3 http://www.loc.gov/standards/mods/v3/mods-3-1.xsd">
 			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='contributor']/doc:element[@name='author']/doc:element/doc:field[@name='value']">
 				<mods:name>
@@ -60,23 +62,24 @@
 				<mods:languageTerm><xsl:value-of select="." /></mods:languageTerm>
 			</mods:language>
 			</xsl:for-each>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='rights']/doc:element/doc:element/doc:field[@name='value']">
+			<xsl:for-each select="$dcTerms[@name='rights']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='rights']/doc:element/doc:element/doc:field[@name='value']">
 			<mods:accessCondition type="useAndReproduction"><xsl:value-of select="." /></mods:accessCondition>
 			</xsl:for-each>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='rights']/doc:element/doc:field[@name='value']">
-			<mods:accessCondition type="useAndReproduction"><xsl:value-of select="." /></mods:accessCondition>
-			</xsl:for-each>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='subject']/doc:element/doc:field[@name='value']">
+			<xsl:for-each select="$dcTerms[@name='subject']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='subject']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<mods:subject>
 				<mods:topic><xsl:value-of select="." /></mods:topic>
 			</mods:subject>
 			</xsl:for-each>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='title']/doc:element/doc:field[@name='value']">
+			<xsl:for-each select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<mods:titleInfo>
 				<mods:title><xsl:value-of select="." /></mods:title>
 			</mods:titleInfo>
 			</xsl:for-each>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='type']/doc:element/doc:field[@name='value']">
+			<xsl:for-each select="$dcTerms[@name='type']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='type']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<mods:genre><xsl:value-of select="." /></mods:genre>
 			</xsl:for-each>
 		</mods:mods>

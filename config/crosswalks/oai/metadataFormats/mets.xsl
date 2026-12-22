@@ -13,13 +13,15 @@
 	>  http://www.loc.gov/standards/mets/mets.xsd
 -->
 <xsl:stylesheet xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-	xmlns:doc="http://www.lyncode.com/xoai" 
-    xmlns:date="http://exslt.org/dates-and-times" 
-    extension-element-prefixes="date" version="1.0">
+	xmlns:doc="http://www.lyncode.com/xoai"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    exclude-result-prefixes="xs" version="1.0">
     
 	<xsl:output omit-xml-declaration="yes" method="xml" indent="yes" />
 
 	<xsl:template match="/">
+        <!-- Simple DC keeps unqualified translations under none/language. -->
+        <xsl:variable name="dcTerms" select="doc:metadata/doc:element[@name='dc']/doc:element"/>
 		<mets xmlns="http://www.loc.gov/METS/" xmlns:xlink="http://www.w3.org/1999/xlink"
 			xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ID="DSpace_ITEM_10400.7-31"
 			TYPE="DSpace ITEM" PROFILE="DSpace METS SIP Profile 1.0"
@@ -32,7 +34,9 @@
 			</xsl:attribute>
 			<metsHdr>
 				<xsl:attribute name="CREATEDATE">
-					<xsl:value-of select="concat(date:format-date(date:date(), 'yyyy-MM-dd'), 'T' , date:format-date(date:time(), 'HH:mm:ss'), 'Z')"/>
+					<!-- The provider uses Saxon HE, which does not implement EXSLT format-date. -->
+                    <xsl:value-of select="format-dateTime(adjust-dateTime-to-timezone(current-dateTime(), xs:dayTimeDuration('PT0H')),
+                        '[Y0001]-[M01]-[D01]T[H01]:[m01]:[s01]Z')"/>
 				</xsl:attribute>
 				<agent ROLE="CUSTODIAN" TYPE="ORGANIZATION">
 					<name><xsl:value-of select="doc:metadata/doc:element[@name='repository']/doc:field[@name='name']/text()" /></name>
@@ -92,16 +96,20 @@
 							<mods:language>
 								<mods:languageTerm authority="rfc3066"><xsl:value-of select="doc:metadata/doc:element[@name='dc']/doc:element[@name='language']/doc:element/doc:element/doc:field[@name='value']"></xsl:value-of></mods:languageTerm>
 							</mods:language>
-							<mods:accessCondition type="useAndReproduction"><xsl:value-of select="doc:metadata/doc:element[@name='dc']/doc:element[@name='rights']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:accessCondition>
-							<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='subject']/doc:element/doc:field[@name='value']">
+							<mods:accessCondition type="useAndReproduction"><xsl:value-of select="$dcTerms[@name='rights']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='rights']/doc:element[@name='none']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:accessCondition>
+							<xsl:for-each select="$dcTerms[@name='subject']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='subject']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 							<mods:subject>
 								<mods:topic><xsl:value-of select="text()" /></mods:topic>
 							</mods:subject>
 							</xsl:for-each>
 							<mods:titleInfo>
-								<mods:title><xsl:value-of select="doc:metadata/doc:element[@name='dc']/doc:element[@name='title']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:title>
+								<mods:title><xsl:value-of select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:title>
 							</mods:titleInfo>
-							<mods:genre><xsl:value-of select="doc:metadata/doc:element[@name='dc']/doc:element[@name='type']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:genre>
+							<mods:genre><xsl:value-of select="$dcTerms[@name='type']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='type']/doc:element[@name='none']/doc:element/doc:field[@name='value']"></xsl:value-of></mods:genre>
 						</mods:mods>
 					</xmlData>
 				</mdWrap>

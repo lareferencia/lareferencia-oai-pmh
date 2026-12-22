@@ -63,7 +63,8 @@
                 <xsl:value-of select="$element"/>
             </xsl:attribute>
 
-            <xsl:if test="$qualifier">
+            <!-- Simple DC reserves "none" for an absent qualifier when a language follows. -->
+            <xsl:if test="$qualifier and $qualifier != 'none'">
                 <xsl:attribute name="qualifier">
                     <xsl:value-of select="$qualifier"/>
                 </xsl:attribute>

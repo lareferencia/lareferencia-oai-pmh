@@ -19,6 +19,8 @@
 	<xsl:output omit-xml-declaration="yes" method="xml" indent="yes" />
 	
 	<xsl:template match="/">
+        <!-- Simple DC keeps unqualified translations under none/language. -->
+        <xsl:variable name="dcTerms" select="doc:metadata/doc:element[@name='dc']/doc:element"/>
 		<record xmlns="http://www.loc.gov/MARC21/slim" 
 			xmlns:dcterms="http://purl.org/dc/terms/"
 			xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -48,12 +50,14 @@
 				<subfield code="a"><xsl:value-of select="." /></subfield>
 			</datafield>
 			</xsl:for-each>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='subject']/doc:element/doc:field[@name='value']">
+			<xsl:for-each select="$dcTerms[@name='subject']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='subject']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<datafield tag="653" ind2=" " ind1=" " >
 				<subfield code="a"><xsl:value-of select="." /></subfield>
 			</datafield>
 			</xsl:for-each>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='title']/doc:element/doc:field[@name='value']">
+			<xsl:for-each select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<datafield ind2="0" ind1="0" tag="245">
 				<subfield code="a"><xsl:value-of select="." /></subfield>
 			</datafield>

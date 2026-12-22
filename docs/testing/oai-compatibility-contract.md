@@ -15,6 +15,46 @@ the checklist for regression fixtures and integration tests.
 - `GetRecord` looks up the exact current identifier after safely escaping it for
   Solr.
 
+## OAI-DC deduplication
+
+For each record in `GetRecord` or `ListRecords`, `oai_dc.xsl` keeps the
+first occurrence of each output term, published language and exact text.
+Case, accents and whitespace in the text are significant. The comparison
+ignores tag case and treats underscores as hyphens. The first spelling is
+preserved with hyphen separators.
+
+- Only the fourth DC path component supplies `xml:lang`. For example,
+  `dc.title.none.es` and `dc.description.abstract.es` publish Spanish literals.
+  The syntax check accepts a two- or three-letter primary subtag and optional
+  alphanumeric subtags of one to eight characters. It does not consult a
+  language registry. Placeholders such as `none` and `*` produce no attribute.
+- A third component alone can be a qualifier. Identical titles under
+  `dc.title.es` and `dc.title.pt` therefore yield one untagged title.
+  Legacy sibling `language` fields do not supply a tag. `dc:language`
+  continues to describe the resource.
+- `dc.creator` and `dc.contributor.author` values mapped to the same creator
+  collapse only when the text and output language agree. A title and a
+  subject with the same text remain distinct.
+- DIM exports both `dc.title.es` and `dc.title.none.es` with `lang="es"`
+  and no qualifier. It retains real qualifiers and its existing interpretation
+  of three-level native DSpace paths. Flat historical qualifiers can still be
+  ambiguous in DIM.
+
+The provider leaves stored XML and datestamps unchanged. The `xoai` format
+exposes the stored paths. Existing records can coexist with newly converted
+values. Only a new harvest can recover a language discarded during ingestion.
+
+## Administrative provenance
+
+The `oai_dc`, `rdf`, `etdms` and `didl` crosswalks exclude administrative
+`dc.description.provenance` notes from bibliographic descriptions, whether
+values appear directly under the qualifier or under a language or `none`.
+Regular descriptions and abstracts remain available. OAI-DC still reports
+harvest provenance in `about/provenance`.
+
+This is a display rule. The full `xoai` and `dim` formats continue to expose
+these notes when present in the published XML.
+
 ## Identifier invariant
 
 The public OAI identifier is the current repository handle. No `oai:` prefix or

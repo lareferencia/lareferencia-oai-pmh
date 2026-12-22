@@ -17,6 +17,8 @@
 	<xsl:output omit-xml-declaration="yes" method="xml" indent="yes" />
 	
 	<xsl:template match="/">
+        <!-- Simple DC keeps unqualified translations under none/language. -->
+        <xsl:variable name="dcTerms" select="doc:metadata/doc:element[@name='dc']/doc:element"/>
 		<atom:entry xmlns:atom="http://www.w3.org/2005/Atom" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 			xmlns:ore="http://www.openarchives.org/ore/terms/" xmlns:oreatom="http://www.openarchives.org/ore/atom/"
 			xmlns:dcterms="http://purl.org/dc/terms/" xsi:schemaLocation="http://www.w3.org/2005/Atom http://www.kbcafe.com/rss/atom.xsd.xml">
@@ -49,7 +51,8 @@
 					<xsl:value-of select="doc:metadata/doc:element[@name='repository']/doc:field[@name='name']/text()"></xsl:value-of>
 				</atom:generator>
 			</atom:source>
-			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='title']/doc:element/doc:field[@name='value']">
+			<xsl:for-each select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
 			<atom:title><xsl:value-of select="." /></atom:title>
 			</xsl:for-each>
 			<xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='contributor']/doc:element[@name='author']/doc:element/doc:field[@name='value']">

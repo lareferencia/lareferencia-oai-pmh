@@ -17,6 +17,8 @@
     <xsl:output omit-xml-declaration="yes" method="xml" indent="yes" />
 
     <xsl:template match="/">
+        <!-- Simple DC keeps unqualified translations under none/language. -->
+        <xsl:variable name="dcTerms" select="doc:metadata/doc:element[@name='dc']/doc:element"/>
         <uketd_dc:uketddc
                 xmlns:uketd_dc="http://naca.central.cranfield.ac.uk/ethos-oai/2.0/"
                 xmlns:dc="http://purl.org/dc/elements/1.1/"
@@ -27,7 +29,8 @@
 
             <!-- ******* Title: <dc:title> ******* -->
             <!-- dc.title -->
-            <xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='title']/doc:element/doc:field[@name='value']">
+            <xsl:for-each select="$dcTerms[@name='title']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='title']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
                 <dc:title><xsl:value-of select="." /></dc:title>
             </xsl:for-each>
 
@@ -57,7 +60,8 @@
 
             <!-- ******* Awarding Insitution: <uketdterms:institution> ******* -->
             <!-- dc.publisher -->
-            <xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='publisher']/doc:element/doc:field[@name='value']">
+            <xsl:for-each select="$dcTerms[@name='publisher']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='publisher']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
                 <uketdterms:institution><xsl:value-of select="." /></uketdterms:institution>
             </xsl:for-each>
             <!-- dc.publisher.institution -->
@@ -77,7 +81,8 @@
 
             <!-- ******* Type: <dc:type> ******* -->
             <!-- dc.type -->
-            <xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='type']/doc:element/doc:field[@name='value']">
+            <xsl:for-each select="$dcTerms[@name='type']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='type']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
                 <dc:type><xsl:value-of select="." /></dc:type>
             </xsl:for-each>
 
@@ -173,7 +178,8 @@
 
             <!-- ******* Rights: <dc:rights> ******* -->
             <!-- dc.rights -->
-            <xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='rights']/doc:element/doc:field[@name='value']">
+            <xsl:for-each select="$dcTerms[@name='rights']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='rights']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
                 <dc:rights><xsl:value-of select="." /></dc:rights>
             </xsl:for-each>
             <!-- dc.rights.embargoreason -->
@@ -185,7 +191,8 @@
 
             <!-- ******* Subject Keywords: <dc:subject> ******* -->
             <!-- dc.subject -->
-            <xsl:for-each select="doc:metadata/doc:element[@name='dc']/doc:element[@name='subject']/doc:element/doc:field[@name='value']">
+            <xsl:for-each select="$dcTerms[@name='subject']/doc:element/doc:field[@name='value']
+                    | $dcTerms[@name='subject']/doc:element[@name='none']/doc:element/doc:field[@name='value']">
                 <dc:subject><xsl:value-of select="." /></dc:subject>
             </xsl:for-each>
             <!-- dc.subject.other -->

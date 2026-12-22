@@ -16,6 +16,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
@@ -35,6 +36,7 @@ import java.util.Set;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 @SpringBootTest(classes = MainApp.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = "xoai.config.path=config/application.properties.model")
@@ -82,6 +84,52 @@ class OaiProtocolIntegrationTest {
         assertValidOaiEnvelope(getRecord.asString());
         getRecord.then().body(containsString("<GetRecord>"))
                 .body(containsString("<identifier>" + HANDLE + "</identifier>"));
+    }
+
+    @Test
+    void exportsOnlyFourthLevelLanguagesInBothRecordVerbs() throws Exception {
+        String handle = "urn:languages:1";
+        var record = item(4, handle, true);
+        record.setField("item.collections", "languages");
+        record.setField("item.compile", """
+                <metadata xmlns="http://www.lyncode.com/xoai"><element name="dc">
+                  <element name="title">
+                    <element name="none">
+                      <element name="es"><field name="value">Atlas</field></element>
+                      <element name="ES"><field name="value">Atlas</field></element>
+                      <field name="value">Atlas</field><field name="language">pt_BR</field>
+                    </element>
+                    <element name="pt-BR"><field name="value">Atlas</field></element>
+                  </element>
+                  <element name="language"><element name="iso"><field name="value">spa</field></element></element>
+                  <element name="identifier"><element name="uri"><field name="value">https://example.org/1</field></element></element>
+                </element></metadata>
+                """);
+        try {
+            solrClient.add(record);
+            solrClient.commit();
+            for (Response response : List.of(
+                    request("GetRecord", "metadataPrefix", "oai_dc", "identifier", handle),
+                    request("ListRecords", "metadataPrefix", "oai_dc", "set", "languages"))) {
+                response.then().statusCode(200);
+                Document doc = parseXml(response.asString());
+                String dc = "http://purl.org/dc/elements/1.1/";
+                var titles = doc.getElementsByTagNameNS(dc, "title");
+                assertEquals(2, titles.getLength());
+                assertEquals("Atlas", titles.item(0).getTextContent());
+                assertEquals("es", ((Element) titles.item(0)).getAttribute("xml:lang"));
+                assertFalse(((Element) titles.item(1)).hasAttribute("xml:lang"));
+                var language = (Element) doc.getElementsByTagNameNS(dc, "language").item(0);
+                assertEquals("spa", language.getTextContent());
+                assertFalse(language.hasAttribute("xml:lang"));
+                var identifier = (Element) doc.getElementsByTagNameNS(dc, "identifier").item(0);
+                assertEquals("https://example.org/1", identifier.getTextContent());
+                assertFalse(identifier.hasAttribute("xml:lang"));
+            }
+        } finally {
+            solrClient.deleteById(handle);
+            solrClient.commit();
+        }
     }
 
     @Test
@@ -243,15 +291,18 @@ class OaiProtocolIntegrationTest {
         return request.when().get("/request");
     }
 
-    private static Document assertValidOaiEnvelope(String body) throws Exception {
+    private static Document parseXml(String body) throws Exception {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(true);
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
         factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
-        Document document = factory.newDocumentBuilder()
+        return factory.newDocumentBuilder()
                 .parse(new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
+    }
 
+    private static Document assertValidOaiEnvelope(String body) throws Exception {
+        Document document = parseXml(body);
         assertEquals("OAI-PMH", document.getDocumentElement().getLocalName());
         removeExtensionContainers(document, "metadata", "about", "description", "setDescription");
 
